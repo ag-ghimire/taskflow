@@ -71,7 +71,7 @@ graph TD
 | **Messaging** | MediatR (In-Process Event Bus) |
 | **API** | ASP.NET Core Minimal APIs |
 | **Documentation** | Swagger / OpenApi |
-| **Testing** | xUnit, NetArchTest |
+| **Testing** | xUnit, ArchUnitNET |
 
 ---
 
