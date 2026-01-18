@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\TaskFlow.Shared\TaskFlow.Shared.csproj" />
+    <ProjectReference Include="..\..\Modules\TaskFlow.Projects\TaskFlow.Projects.csproj" />
+    <ProjectReference Include="..\..\Modules\TaskFlow.Tasks\TaskFlow.Tasks.csproj" />
+    <ProjectReference Include="..\..\Modules\TaskFlow.Users\TaskFlow.Users.csproj" />
+    <ProjectReference Include="..\..\Modules\TaskFlow.AI\TaskFlow.AI.csproj" />
+    <ProjectReference Include="..\..\Modules\TaskFlow.Reporting\TaskFlow.Reporting.csproj" />
+    <ProjectReference Include="..\TaskFlow.Messaging\TaskFlow.Messaging.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.2">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.2" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

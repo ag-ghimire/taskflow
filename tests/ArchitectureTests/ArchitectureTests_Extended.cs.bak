@@ -1,0 +1,132 @@
+using System.Collections.Generic;
+using System.Linq;
+using ArchUnitNET.Domain;
+using ArchUnitNET.Loader;
+using ArchUnitNET.xUnit;
+using static ArchUnitNET.Fluent.ArchRuleDefinition;
+
+namespace TaskFlow.ArchitectureTests;
+
+/// <summary>
+/// Extended architecture tests covering layers, naming, and module isolation
+/// </summary>
+public class ExtendedArchitectureTests : IClassFixture<ArchitectureTestFixture>
+{
+    private static readonly Architecture Architecture = ArchitectureTestFixture.Architecture;
+
+    [Fact]
+    public void Dtos_Should_Have_Dto_Suffix()
+    {
+        var dtos = Classes()
+            .That()
+            .ResideInNamespaceMatching(".*DTOs.*")
+            .As("DTOs");
+
+        var rule = dtos
+            .Should()
+            .HaveNameEndingWith("Dto")
+            .Because("Data Transfer Objects should end with Dto suffix");
+
+        rule.Check(Architecture);
+    }
+
+    [Fact]
+    public void Infrastructure_Should_Not_Be_Referenced_By_Domain()
+    {
+        var domainLayer = Types()
+            .That()
+            .ResideInNamespaceMatching(".*Domain.*")
+            .As("Domain Layer");
+
+        var infrastructureLayer = Types()
+            .That()
+            .ResideInNamespaceMatching(".*Infrastructure.*")
+            .As("Infrastructure Layer");
+
+        var rule = domainLayer
+            .Should()
+            .NotDependOnAny(infrastructureLayer)
+            .Because("Domain layer must not depend on Infrastructure");
+
+        rule.Check(Architecture);
+    }
+
+    [Fact]
+    public void Modules_Should_Be_Isolated()
+    {
+        // Enforce strict isolation between modules (Modules should not reference each other directly)
+        // They should communicate via Shared Kernel or Integration Events
+        
+        var moduleNames = newList("Users", "Projects", "Tasks", "AI", "Reporting");
+        
+        foreach (var moduleName in moduleNames)
+        {
+            var currentModule = Types()
+                .That()
+                .ResideInNamespaceMatching($"TaskFlow\\.{moduleName}.*")
+                .As($"{moduleName} Module");
+
+            // Identify all other modules
+            var otherModulePattern = $"TaskFlow\\.({string.Join("|", moduleNames.Where(m => m != moduleName))}).*";
+            var otherModules = Types()
+                .That()
+                .ResideInNamespaceMatching(otherModulePattern)
+                .As("Other Modules");
+
+            var rule = currentModule
+                .Should()
+                .NotDependOnAny(otherModules)
+                .Because($"Module {moduleName} should not directly depend on other modules");
+
+            rule.Check(Architecture);
+        }
+    }
+    
+    [Fact]
+    public void API_Should_Depend_On_Modules()
+    {
+        var apiLayer = Types()
+            .That()
+            .ResideInNamespaceMatching(".*API.*")
+            .As("API Layer");
+
+        // Use specific module namespaces as they are not under a "Modules" namespace
+        var modulesLayer = Types()
+            .That()
+            .ResideInNamespaceMatching("TaskFlow\\.(Users|Projects|Tasks|AI|Reporting).*")
+            .As("Modules Layer");
+
+        // Modules should NOT depend on API layer
+        var rule = modulesLayer
+            .Should()
+            .NotDependOnAny(apiLayer)
+            .Because("Modules should not depend on the API layer");
+
+        rule.Check(Architecture);
+    }
+
+    [Fact]
+    public void Modules_Should_Not_Depend_On_AppHost()
+    {
+        var modulesLayer = Types()
+            .That()
+            .ResideInNamespaceMatching("TaskFlow\\.(Users|Projects|Tasks|AI|Reporting).*")
+            .As("Modules Layer");
+
+        var appHost = Types()
+            .That()
+            .ResideInNamespaceMatching(".*AppHost.*")
+            .As("AppHost");
+
+        var rule = modulesLayer
+            .Should()
+            .NotDependOnAny(appHost)
+            .Because("Domain modules should not depend on the AppHost orchestration project");
+
+        rule.Check(Architecture);
+    }
+    
+    private List<string> newList(params string[] items) {
+        return new List<string>(items);
+    }
+}

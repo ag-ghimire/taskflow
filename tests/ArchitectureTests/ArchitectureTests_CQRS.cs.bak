@@ -1,0 +1,91 @@
+
+using ArchUnitNET.Domain;
+using ArchUnitNET.Loader;
+using ArchUnitNET.xUnit;
+using static ArchUnitNET.Fluent.ArchRuleDefinition;
+
+namespace TaskFlow.ArchitectureTests;
+
+/// <summary>
+/// Architecture tests for CQRS patterns
+/// </summary>
+public class CqrsTests : IClassFixture<ArchitectureTestFixture>
+{
+    private static readonly Architecture Architecture = ArchitectureTestFixture.Architecture;
+
+    [Fact]
+    public void Commands_Should_ImplementICommand()
+    {
+        // Check for commands that DO NOT implement ICommand AND DO NOT implement ICommand<T>
+        var invalidCommands = Classes()
+            .That()
+            .HaveNameEndingWith("Command")
+            .And()
+            .AreNotAbstract()
+            .And()
+            .AreNotAssignableTo(typeof(TaskFlow.Shared.CQRS.ICommand))
+            .And()
+            .AreNotAssignableTo(typeof(TaskFlow.Shared.CQRS.ICommand<>))
+            .As("Invalid Commands");
+
+        var rule = invalidCommands
+            .Should()
+            .NotExist()
+            .Because("Commands should implement ICommand or ICommand<T> interface");
+
+        rule.Check(Architecture);
+    }
+
+    [Fact]
+    public void Queries_Should_ImplementIQuery()
+    {
+        var queries = Classes()
+            .That()
+            .HaveNameEndingWith("Query")
+            .And()
+            .AreNotAbstract()
+            .As("Queries");
+
+        var rule = queries
+            .Should()
+            .BeAssignableTo(typeof(TaskFlow.Shared.CQRS.IQuery<>))
+            .Because("Queries should implement IQuery interface");
+
+        rule.Check(Architecture);
+    }
+
+    [Fact]
+    public void CommandHandlers_Should_have_NameEndingWith_CommandHandler()
+    {
+        // Enforce naming convention for types implementing ICommandHandler
+        var commandHandlers = Classes()
+            .That()
+            .AreAssignableTo(typeof(TaskFlow.Shared.CQRS.ICommandHandler<>))
+            .Or()
+            .AreAssignableTo(typeof(TaskFlow.Shared.CQRS.ICommandHandler<,>))
+            .As("Command Handlers");
+
+        var rule = commandHandlers
+            .Should()
+            .HaveNameEndingWith("CommandHandler")
+            .Because("Command handlers should follow naming convention");
+
+        rule.Check(Architecture);
+    }
+
+    [Fact]
+    public void QueryHandlers_Should_have_NameEndingWith_QueryHandler()
+    {
+        var queryHandlers = Classes()
+            .That()
+            .AreAssignableTo(typeof(TaskFlow.Shared.CQRS.IQueryHandler<,>))
+            .As("Query Handlers");
+
+        var rule = queryHandlers
+            .Should()
+            .HaveNameEndingWith("QueryHandler")
+            .Because("Query handlers should follow naming convention");
+
+        rule.Check(Architecture);
+    }
+}

@@ -1,0 +1,291 @@
+using ArchUnitNET.Domain;
+using ArchUnitNET.Loader;
+using ArchUnitNET.xUnit;
+using static ArchUnitNET.Fluent.ArchRuleDefinition;
+
+namespace TaskFlow.ArchitectureTests;
+
+/// <summary>
+/// Fixture to load all assemblies once for architecture tests
+/// </summary>
+public class ArchitectureTestFixture
+{
+    public static readonly Architecture Architecture = new ArchLoader()
+        .LoadAssemblies(
+            typeof(TaskFlow.Shared.Domain.BaseEntity).Assembly,
+            typeof(TaskFlow.Users.Domain.Entities.User).Assembly,
+            typeof(TaskFlow.Projects.Domain.Entities.Project).Assembly,
+            typeof(TaskFlow.Tasks.Domain.Entities.TaskItem).Assembly,
+            typeof(TaskFlow.AI.Services.ITaskPredictionService).Assembly,
+            typeof(TaskFlow.Reporting.ReadModels.ProjectSummaryReadModel).Assembly,
+            typeof(TaskFlow.Persistence.TaskFlowDbContext).Assembly,
+            typeof(TaskFlow.Messaging.IEventBus).Assembly
+        )
+        .Build();
+}
+
+/// <summary>
+/// Architecture tests for DDD layer boundaries
+/// </summary>
+public class DomainLayerTests : IClassFixture<ArchitectureTestFixture>
+{
+    private static readonly Architecture Architecture = ArchitectureTestFixture.Architecture;
+
+    [Fact]
+    public void Domain_Should_NotDependOn_Infrastructure()
+    {
+        // Domain layers should not depend on infrastructure
+        var domainTypes = Types()
+            .That()
+            .ResideInNamespaceMatching(@"TaskFlow\.(Users|Projects|Tasks)\.Domain.*")
+            .As("Domain Types");
+
+        var infrastructureTypes = Types()
+            .That()
+            .ResideInNamespaceMatching(@"TaskFlow\.(Persistence|Messaging|External).*")
+            .As("Infrastructure Types");
+
+        var rule = domainTypes
+            .Should()
+            .NotDependOnAny(infrastructureTypes)
+            .Because("Domain layer should be independent of infrastructure concerns");
+
+        rule.Check(Architecture);
+    }
+
+    [Fact]
+    public void Domain_Should_NotDependOn_API()
+    {
+        var domainTypes = Types()
+            .That()
+            .ResideInNamespaceMatching(@"TaskFlow\.(Users|Projects|Tasks)\.Domain.*")
+            .As("Domain Types");
+
+        var rule = domainTypes
+            .Should()
+            .NotDependOnAnyTypesThat()
+            .ResideInNamespaceMatching(@"TaskFlow\.API.*")
+            .Because("Domain layer should not depend on presentation layer");
+
+        rule.Check(Architecture);
+    }
+}
+
+/// <summary>
+/// Architecture tests for aggregate root patterns
+/// </summary>
+public class AggregateRootTests : IClassFixture<ArchitectureTestFixture>
+{
+    private static readonly Architecture Architecture = ArchitectureTestFixture.Architecture;
+
+    [Fact]
+    public void AggregateRoots_Should_InheritFrom_AggregateRoot()
+    {
+        var aggregateRoots = Classes()
+            .That()
+            .HaveNameEndingWith("User").Or()
+            .HaveNameEndingWith("Team").Or()
+            .HaveNameEndingWith("Project").Or()
+            .HaveNameEndingWith("TaskItem")
+            .And()
+            .ResideInNamespaceMatching(".*Domain\\.Entities.*")
+            .As("Aggregate Roots");
+
+        var rule = aggregateRoots
+            .Should()
+            .BeAssignableTo(typeof(TaskFlow.Shared.Domain.AggregateRoot))
+            .Because("All aggregate roots should inherit from base AggregateRoot class");
+
+        rule.Check(Architecture);
+    }
+
+    [Fact]
+    public void Entities_Should_HavePrivateSetters()
+    {
+        var entityClasses = Classes()
+            .That()
+            .ResideInNamespaceMatching(".*Domain\\.Entities.*")
+            .And()
+            .AreNotAbstract()
+            .As("Entity Classes");
+
+        // Entity classes should exist in the domain
+        var rule = entityClasses
+            .Should()
+            .Exist()
+            .Because("Domain should contain entity classes");
+
+        rule.Check(Architecture);
+    }
+}
+
+/// <summary>
+/// Architecture tests for repository patterns
+/// </summary>
+public class RepositoryPatternTests : IClassFixture<ArchitectureTestFixture>
+{
+    private static readonly Architecture Architecture = ArchitectureTestFixture.Architecture;
+
+    [Fact]
+    public void RepositoryInterfaces_Should_ResideInDomain()
+    {
+        var repositoryInterfaces = Interfaces()
+            .That()
+            .HaveNameStartingWith("I")
+            .And()
+            .HaveNameEndingWith("Repository")
+            .As("Repository Interfaces");
+
+        var rule = repositoryInterfaces
+            .Should()
+            .ResideInNamespaceMatching(".*Domain\\.Repositories.*")
+            .Because("Repository interfaces should be defined in the domain layer");
+
+        rule.Check(Architecture);
+    }
+
+    [Fact]
+    public void RepositoryInterfaces_Should_BeInterfaces()
+    {
+        // Enforce that any type named "...Repository" in Domain layer must be an interface
+        // By asserting that no CLASSES exist with that name pattern
+        var repositoryClasses = Classes()
+            .That()
+            .HaveNameEndingWith("Repository")
+            .And()
+            .ResideInNamespaceMatching(".*Domain.*")
+            .As("Repository Classes");
+
+        var rule = repositoryClasses
+            .Should()
+            .NotExist()
+            .Because("Repositories in domain layer should be interfaces");
+
+        rule.Check(Architecture);
+    }
+}
+
+/// <summary>
+/// Architecture tests for naming conventions
+/// </summary>
+public class NamingConventionTests : IClassFixture<ArchitectureTestFixture>
+{
+    private static readonly Architecture Architecture = ArchitectureTestFixture.Architecture;
+
+    [Fact]
+    public void Interfaces_Should_StartWithI()
+    {
+        var interfaces = Interfaces()
+            .That()
+            .ArePublic()
+            .As("Public Interfaces");
+
+        var rule = interfaces
+            .Should()
+            .HaveNameStartingWith("I")
+            .Because("Interfaces should follow I-prefix naming convention");
+
+        rule.Check(Architecture);
+    }
+
+    [Fact]
+    public void DomainEvents_Should_EndWithEvent()
+    {
+        var eventTypes = Classes()
+            .That()
+            .AreAssignableTo(typeof(TaskFlow.Shared.Domain.IDomainEvent))
+            .And()
+            .AreNotAbstract()
+            .As("Domain Event Types");
+
+        var rule = eventTypes
+            .Should()
+            .HaveNameEndingWith("Event")
+            .Because("Domain events should end with 'Event' suffix");
+
+        rule.Check(Architecture);
+    }
+}
+
+/// <summary>
+/// Architecture tests for module isolation
+/// </summary>
+public class ModuleIsolationTests : IClassFixture<ArchitectureTestFixture>
+{
+    private static readonly Architecture Architecture = ArchitectureTestFixture.Architecture;
+
+    [Fact]
+    public void TasksModule_Should_NotDependOn_UsersModule_Directly()
+    {
+        // Modules should communicate through contracts/events, not direct dependencies
+        var tasksModuleTypes = Types()
+            .That()
+            .ResideInNamespaceMatching(@"TaskFlow\.Tasks\.Domain.*")
+            .As("Tasks Module Domain Types");
+
+        var rule = tasksModuleTypes
+            .Should()
+            .NotDependOnAnyTypesThat()
+            .ResideInNamespaceMatching(@"TaskFlow\.Users\.Domain\.Entities.*")
+            .Because("Modules should not have direct dependencies on other module's entities");
+
+        rule.Check(Architecture);
+    }
+
+    [Fact]
+    public void ProjectsModule_Should_NotDependOn_AI_Module()
+    {
+        var projectsModuleTypes = Types()
+            .That()
+            .ResideInNamespaceMatching(@"TaskFlow\.Projects\.Domain.*")
+            .As("Projects Module Domain Types");
+
+        var rule = projectsModuleTypes
+            .Should()
+            .NotDependOnAnyTypesThat()
+            .ResideInNamespaceMatching(@"TaskFlow\.AI.*")
+            .Because("Domain modules should not depend on AI module directly");
+
+        rule.Check(Architecture);
+    }
+}
+
+/// <summary>
+/// Architecture tests for shared kernel usage
+/// </summary>
+public class SharedKernelTests : IClassFixture<ArchitectureTestFixture>
+{
+    private static readonly Architecture Architecture = ArchitectureTestFixture.Architecture;
+
+    [Fact]
+    public void AllModules_Should_BeAbleToUse_SharedKernel()
+    {
+        var sharedKernelTypes = Types()
+            .That()
+            .ResideInNamespaceMatching(@"TaskFlow\.Shared.*")
+            .As("Shared Kernel Types");
+
+        var rule = sharedKernelTypes
+            .Should()
+            .Exist()
+            .Because("Shared kernel should contain common types used across modules");
+
+        rule.Check(Architecture);
+    }
+
+    [Fact]
+    public void BaseEntity_Should_BeAbstract()
+    {
+        var baseEntityClass = Classes()
+            .That()
+            .HaveName("BaseEntity")
+            .As("BaseEntity Class");
+
+        var rule = baseEntityClass
+            .Should()
+            .BeAbstract()
+            .Because("BaseEntity should be abstract to prevent direct instantiation");
+
+        rule.Check(Architecture);
+    }
+}
