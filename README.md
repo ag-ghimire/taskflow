@@ -24,21 +24,21 @@ TaskFlow is architected as a **Modular Monolith**, striking the perfect balance 
 
 ```mermaid
 graph TD
-    subgraph AppHost [AppHost (.NET Aspire)]
-        API[TaskFlow.API]
+    subgraph AppHost ["AppHost (.NET Aspire)"]
+        API["TaskFlow.API"]
     end
 
-    subgraph Modules
-        Users[Users Module]
-        Projects[Projects Module]
-        Tasks[Tasks Module]
-        AI[AI Module]
-        Reporting[Reporting Module]
+    subgraph Modules ["Modules"]
+        Users["Users Module"]
+        Projects["Projects Module"]
+        Tasks["Tasks Module"]
+        AI["AI Module"]
+        Reporting["Reporting Module"]
     end
 
-    subgraph Infrastructure
-        Persistence[(SQLite Persistence)]
-        Messaging[In-Process Event Bus]
+    subgraph Infrastructure ["Infrastructure"]
+        Persistence[("SQLite Persistence")]
+        Messaging["In-Process Event Bus"]
     end
 
     API --> Users
