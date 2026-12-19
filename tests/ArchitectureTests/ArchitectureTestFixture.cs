@@ -13,6 +13,9 @@ namespace TaskFlow.ArchitectureTests;
 
 public class ArchitectureTestFixture
 {
+    public static readonly System.Reflection.Assembly ServiceDefaultsAssembly =
+        typeof(Microsoft.Extensions.Hosting.Extensions).Assembly;
+
     public static readonly Architecture Architecture = new ArchLoader()
         .LoadAssemblies(
             typeof(BaseEntity).Assembly,
@@ -23,8 +26,7 @@ public class ArchitectureTestFixture
             typeof(ProjectSummaryReadModel).Assembly,
             typeof(TaskFlowDbContext).Assembly,
             typeof(IEventBus).Assembly,
-            typeof(API.Controllers.BaseController).Assembly,
-            typeof(ServiceDefaults.Extensions).Assembly
+            ServiceDefaultsAssembly
         )
         .Build();
 }

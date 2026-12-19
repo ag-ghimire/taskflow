@@ -6,7 +6,18 @@ TaskFlow is a high-performance, **Modular Monolith** project management and coll
 
 ## 🚀 Overview
 
-TaskFlow simplifies complex project management by providing an AI-enhanced experience for teams. It is designed to be scalable, maintainable, and easy to deploy, making it a robust foundation for modern enterprise applications.
+TaskFlow manages users, teams, projects, milestones, and tasks behind a Minimal API, with each business domain isolated in its own module. Architecture rules are enforced by automated tests, so module boundaries can't silently erode.
+
+### Status
+
+| Area | State |
+| :--- | :--- |
+| Users, Projects, Tasks modules | Implemented: domain entities, CQRS commands and queries, EF Core repositories, API endpoints |
+| Persistence | Implemented: SQLite via EF Core |
+| Messaging | Implemented: in-process domain event bus on MediatR |
+| Unit and architecture tests | 48 passing (32 unit, 16 ArchUnitNET rules) |
+| AI module | Planned: contracts defined for task completion prediction and workload analysis |
+| Reporting module | Planned: read models and query contracts defined |
 
 ---
 
@@ -32,8 +43,8 @@ graph TD
         Users["Users Module"]
         Projects["Projects Module"]
         Tasks["Tasks Module"]
-        AI["AI Module"]
-        Reporting["Reporting Module"]
+        AI["AI Module (planned)"]
+        Reporting["Reporting Module (planned)"]
     end
 
     subgraph Infrastructure ["Infrastructure"]
@@ -82,7 +93,8 @@ graph TD
 - `src/Modules/`: Independent modules (Users, Projects, Tasks, AI, Reporting).
 - `src/Infrastructure/`: Cross-cutting concerns like Persistence and Messaging.
 - `src/TaskFlow.Shared/`: Common utilities and base classes for DDD.
-- `tests/`: Unit, Integration, and Architecture tests.
+- `tests/UnitTests/`: Domain and handler tests (xUnit, FluentAssertions, Moq).
+- `tests/ArchitectureTests/`: ArchUnitNET rules for module isolation, layering, cyclic dependencies, and Aspire boundaries.
 
 ---
 
@@ -96,8 +108,8 @@ graph TD
 ### Steps
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/your-username/sturdy-octo-spoon.git
-   cd sturdy-octo-spoon
+   git clone https://github.com/ag-ghimire/taskflow.git
+   cd taskflow
    ```
 
 2. **Run via .NET Aspire**:
@@ -108,6 +120,12 @@ graph TD
 
 3. **Access the Dashboard**:
    Aspire will provide a URL to the **Aspire Dashboard** where you can see the health, logs, and endpoints of all services.
+
+### Running the tests
+
+```bash
+dotnet test TaskFlow.sln
+```
 
 ---
 

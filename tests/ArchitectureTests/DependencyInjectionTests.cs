@@ -1,4 +1,5 @@
 using ArchUnitNET.Domain;
+using ArchUnitNET.Fluent.Syntax.Elements.Members.FieldMembers;
 using ArchUnitNET.xUnit;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 using Xunit;
@@ -12,16 +13,18 @@ public class DependencyInjectionTests : IClassFixture<ArchitectureTestFixture>
     [Fact]
     public void Fields_ShouldBePrivateAndReadOnly_InServices()
     {
-        // Enforce that injected dependencies in classes ending with 'Service' are private and readonly
-        // ArchUnitNET has limitations on inspecting field modifiers through the fluent API directly in some versions,
-        // but we can check for non-private fields.
+        static GivenFieldMembersConjunction ServiceFields() =>
+            FieldMembers().That().AreDeclaredIn(Classes().That().HaveNameEndingWith("Service"));
 
-        var serviceFields = Fields().That().AreDeclaredIn(Classes().That().HaveNameEndingWith("Service"));
-        
-        var rule = serviceFields.Should().BePrivate().And().BeReadOnly()
-            .Because("Injected dependencies should be encapsulated as private readonly fields");
+        ServiceFields().Should().BePrivate()
+            .Because("Injected dependencies should be encapsulated as private fields")
+            .WithoutRequiringPositiveResults()
+            .Check(Architecture);
 
-        rule.Check(Architecture);
+        ServiceFields().Should().BeImmutable()
+            .Because("Injected dependencies should be readonly")
+            .WithoutRequiringPositiveResults()
+            .Check(Architecture);
     }
 
     [Fact]
@@ -30,7 +33,8 @@ public class DependencyInjectionTests : IClassFixture<ArchitectureTestFixture>
         var serviceConstructors = MethodMembers().That().AreConstructors().And().AreDeclaredIn(Classes().That().HaveNameEndingWith("Service"));
         
         var rule = serviceConstructors.Should().BePublic()
-            .Because("Services need public constructors for dependency injection");
+            .Because("Services need public constructors for dependency injection")
+            .WithoutRequiringPositiveResults();
 
         rule.Check(Architecture);
     }

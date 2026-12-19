@@ -12,7 +12,7 @@ public class AspireRulesTests : IClassFixture<ArchitectureTestFixture>
     [Fact]
     public void ServiceDefaults_ShouldNotDependOn_FunctionalModules()
     {
-        var serviceDefaultsTypes = Types().That().ResideInNamespaceMatching(@"TaskFlow\.ServiceDefaults.*");
+        var serviceDefaultsTypes = Types().That().ResideInAssembly(ArchitectureTestFixture.ServiceDefaultsAssembly);
         var functionalModuleTypes = Types().That().ResideInNamespaceMatching(@"TaskFlow\.(Users|Projects|Tasks|AI|Reporting)\..*");
 
         var rule = serviceDefaultsTypes.Should().NotDependOnAny(functionalModuleTypes)

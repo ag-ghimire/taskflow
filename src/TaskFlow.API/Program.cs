@@ -166,18 +166,17 @@ tasksApi.MapPost("/{id:guid}/hours", async (Guid id, LogHoursRequest request, IM
     return result.IsSuccess ? Results.Ok(new { message = "Hours logged" }) : Results.BadRequest(result.Error);
 }).WithName("LogTaskHours");
 
-// AI Module Endpoints (stub - to be implemented in Phase 4)
+// AI and Reporting modules are planned; endpoints are reserved and return 501 until implemented
 var aiApi = app.MapGroup("/api/ai").WithTags("AI");
-aiApi.MapGet("/predict/{taskId:guid}", (Guid taskId) => Results.Ok(new { taskId, prediction = "2 days", confidence = 0.85 })).WithName("PredictTaskCompletion");
-aiApi.MapGet("/workload/{teamId:guid}", (Guid teamId) => Results.Ok(new { teamId, workload = "balanced" })).WithName("AnalyzeWorkload");
-aiApi.MapGet("/suggest-assignee/{taskId:guid}", (Guid taskId) => Results.Ok(new { suggestion = "user-id" })).WithName("SuggestAssignee");
+aiApi.MapGet("/predict/{taskId:guid}", (Guid taskId) => Results.StatusCode(StatusCodes.Status501NotImplemented)).WithName("PredictTaskCompletion");
+aiApi.MapGet("/workload/{teamId:guid}", (Guid teamId) => Results.StatusCode(StatusCodes.Status501NotImplemented)).WithName("AnalyzeWorkload");
+aiApi.MapGet("/suggest-assignee/{taskId:guid}", (Guid taskId) => Results.StatusCode(StatusCodes.Status501NotImplemented)).WithName("SuggestAssignee");
 
-// Reporting Module Endpoints (stub - to be implemented later)
 var reportsApi = app.MapGroup("/api/reports").WithTags("Reports");
-reportsApi.MapGet("/projects/{id:guid}/summary", (Guid id) => Results.Ok(new { projectId = id, completion = 75 })).WithName("GetProjectSummary");
-reportsApi.MapGet("/teams/{id:guid}/performance", (Guid id) => Results.Ok(new { teamId = id, velocity = 20 })).WithName("GetTeamPerformance");
-reportsApi.MapGet("/analytics", () => Results.Ok(new { totalTasks = 100, completed = 75 })).WithName("GetAnalytics");
-reportsApi.MapGet("/projects/{id:guid}/burndown", (Guid id) => Results.Ok(new { projectId = id, data = Array.Empty<object>() })).WithName("GetBurndownChart");
+reportsApi.MapGet("/projects/{id:guid}/summary", (Guid id) => Results.StatusCode(StatusCodes.Status501NotImplemented)).WithName("GetProjectSummary");
+reportsApi.MapGet("/teams/{id:guid}/performance", (Guid id) => Results.StatusCode(StatusCodes.Status501NotImplemented)).WithName("GetTeamPerformance");
+reportsApi.MapGet("/analytics", () => Results.StatusCode(StatusCodes.Status501NotImplemented)).WithName("GetAnalytics");
+reportsApi.MapGet("/projects/{id:guid}/burndown", (Guid id) => Results.StatusCode(StatusCodes.Status501NotImplemented)).WithName("GetBurndownChart");
 
 app.Run();
 
